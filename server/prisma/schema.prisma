@@ -1,0 +1,101 @@
+// schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(uuid())
+  firebaseUid   String   @unique @map("firebase_uid")
+  name          String
+  email         String   @unique
+  creditBalance Int      @default(0) @map("credit_balance")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  userSkills       UserSkill[]
+  sessionsTeaching Session[]     @relation("TeacherSessions")
+  sessionsLearning Session[]     @relation("StudentSessions")
+  ratingsGiven     Rating[]
+  ledgerEntries    CreditLedger[]
+
+  @@map("users")
+}
+
+model Skill {
+  id       Int    @id @default(autoincrement())
+  name     String @unique
+  category String?
+
+  userSkills UserSkill[]
+  sessions   Session[]
+
+  @@map("skills")
+}
+
+model UserSkill {
+  id      String @id @default(uuid())
+  userId  String @map("user_id")
+  skillId Int    @map("skill_id")
+  role    String // "teach" | "learn"
+  level   String? // "beginner" | "intermediate" | "expert"
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skill Skill @relation(fields: [skillId], references: [id])
+
+  @@unique([userId, skillId, role])
+  @@map("user_skills")
+}
+
+model Session {
+  id               String    @id @default(uuid())
+  teacherId        String    @map("teacher_id")
+  studentId        String    @map("student_id")
+  skillId          Int       @map("skill_id")
+  meetingLink      String?   @map("meeting_link")
+  status           String    @default("scheduled") // "scheduled" | "completed" | "cancelled"
+  teacherConfirmed Boolean   @default(false) @map("teacher_confirmed")
+  studentConfirmed Boolean   @default(false) @map("student_confirmed")
+  scheduledAt      DateTime? @map("scheduled_at")
+  completedAt      DateTime? @map("completed_at")
+
+  teacher       User           @relation("TeacherSessions", fields: [teacherId], references: [id])
+  student       User           @relation("StudentSessions", fields: [studentId], references: [id])
+  skill         Skill          @relation(fields: [skillId], references: [id])
+  ratings       Rating[]
+  ledgerEntries CreditLedger[]
+
+  @@map("sessions")
+}
+
+model Rating {
+  id        String   @id @default(uuid())
+  sessionId String   @map("session_id")
+  ratedBy   String   @map("rated_by")
+  stars     Int
+  comment   String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  rater   User    @relation(fields: [ratedBy], references: [id])
+
+  @@map("ratings")
+}
+
+model CreditLedger {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  sessionId String?  @map("session_id")
+  amount    Int // positive = earned, negative = spent
+  type      String // "signup_bonus" | "session_earn" | "session_spend" | "voucher_redeem"
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user    User     @relation(fields: [userId], references: [id])
+  session Session? @relation(fields: [sessionId], references: [id])
+
+  @@map("credit_ledger")
+}
