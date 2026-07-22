@@ -15,6 +15,7 @@ model User {
   name          String
   email         String   @unique
   creditBalance Int      @default(0) @map("credit_balance")
+  isPremium     Boolean  @default(false) @map("is_premium")
   createdAt     DateTime @default(now()) @map("created_at")
 
   userSkills       UserSkill[]
