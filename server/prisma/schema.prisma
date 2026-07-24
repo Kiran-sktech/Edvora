@@ -63,6 +63,11 @@ model Session {
   studentConfirmed Boolean   @default(false) @map("student_confirmed")
   scheduledAt      DateTime? @map("scheduled_at")
   completedAt      DateTime? @map("completed_at")
+  
+  cancelledBy      String?   @map("cancelled_by")        // ADD — user id who cancelled, null if not cancelled
+  cancelledAt      DateTime? @map("cancelled_at")          // ADD
+  cancellationReason String? @map("cancellation_reason")  // ADD — optional free text
+  sessionNotes     String?   @map("session_notes")         // ADD — teacher's summary, feeds the quiz generator
 
   teacher       User           @relation("TeacherSessions", fields: [teacherId], references: [id])
   student       User           @relation("StudentSessions", fields: [studentId], references: [id])
@@ -92,7 +97,7 @@ model CreditLedger {
   userId    String   @map("user_id")
   sessionId String?  @map("session_id")
   amount    Int // positive = earned, negative = spent
-  type      String // "signup_bonus" | "session_earn" | "session_spend" | "voucher_redeem"
+  type      String // "signup_bonus" | "session_earn" | "session_spend" | "voucher_redeem" | "session_refund" | "session_forfeit"
   createdAt DateTime @default(now()) @map("created_at")
 
   user    User     @relation(fields: [userId], references: [id])
