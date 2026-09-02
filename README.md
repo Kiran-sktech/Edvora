@@ -97,8 +97,9 @@ Ask the team lead for the required values.
 After adding the `DATABASE_URL`, run:
 
 ```bash
-npx prisma migrate dev --name init
-npx prisma generate
+
+npx prisma migrate dev --schema="server\prisma\schema.prisma" --name init
+npx prisma generate --schema="server\prisma\schema.prisma"
 ```
 
 ---
